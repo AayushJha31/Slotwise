@@ -40,7 +40,7 @@ class AppointmentSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Appointment
-        fields = ["id", "doctor", "doctor_name", "patient", "start_time", "end_time", "status", "created_at"]
+        fields = ["id", "doctor", "doctor_name", "patient", "start_time", "end_time", "status", "created_at", "arrived_at"]
         read_only_fields = fields
 
 
@@ -72,3 +72,18 @@ class RescheduleSerializer(serializers.Serializer):
 
     def validate_start_time(self, value):
         return _validate_booking_time(value)
+
+class ScheduleAppointmentSerializer(serializers.ModelSerializer):
+    patient_name = serializers.SerializerMethodField()
+    doctor_name = serializers.StringRelatedField(source="doctor", read_only=True)
+
+    class Meta:
+        model = Appointment
+        fields = [
+            "id", "doctor", "doctor_name", "patient", "patient_name",
+            "start_time", "end_time", "status", "arrived_at", "needs_review",
+        ]
+        read_only_fields = fields
+
+    def get_patient_name(self, obj):
+        return obj.patient.get_full_name() or obj.patient.username

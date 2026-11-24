@@ -8,6 +8,7 @@ from scheduling.models import Appointment, Doctor
 
 from .slots import get_available_slots
 
+from notifications.dispatch import enqueue_notification
 
 # ---------- Domain errors (each knows its HTTP status) ----------
 
@@ -60,7 +61,7 @@ def book_appointment(*, doctor_id, patient, start_time, now=None) -> Appointment
         try:
             # Savepoint, so an IntegrityError doesn't poison the outer transaction.
             with transaction.atomic():
-                return Appointment.objects.create(
+                appt = Appointment.objects.create(
                     doctor=doctor,
                     patient=patient,
                     start_time=start_time,
@@ -69,6 +70,9 @@ def book_appointment(*, doctor_id, patient, start_time, now=None) -> Appointment
         except IntegrityError:
             # Layer 2 fired: the DB constraint caught a duplicate we somehow missed.
             raise SlotUnavailable("That slot was just taken.")
+
+        enqueue_notification(appt.id, "confirmation")  # runs only if the whole transaction commits
+        return appt
 
 
 def _assert_slot_bookable(doctor, start_time, now):
@@ -93,7 +97,7 @@ def _assert_no_active_booking(doctor, patient, now):
 
 # ---------- Cancel and reschedule ----------
 
-def cancel_appointment(*, appointment_id, user, now=None) -> Appointment:
+def cancel_appointment(*, appointment_id, user, now=None, notify=True) -> Appointment:
     now = now or timezone.now()
 
     with transaction.atomic():
@@ -112,13 +116,15 @@ def cancel_appointment(*, appointment_id, user, now=None) -> Appointment:
 
         appt.status = Appointment.Status.CANCELLED
         appt.save(update_fields=["status"])
+        if notify:
+            enqueue_notification(appt.id, "cancellation")
         return appt
 
 
 def reschedule_appointment(*, appointment_id, user, new_start_time, now=None) -> Appointment:
     """Atomic cancel + rebook. If the new slot fails, the original stays booked."""
     with transaction.atomic():
-        old = cancel_appointment(appointment_id=appointment_id, user=user, now=now)
+        old = cancel_appointment(appointment_id=appointment_id, user=user, now=now, notify=False)
         if old.start_time == new_start_time:
             raise InvalidSlot("The new time is the same as the current one.")
         return book_appointment(
@@ -156,7 +162,8 @@ def _record_outcome(appointment_id, user, new_status, now):
             raise InvalidState("An outcome can't be recorded before the appointment starts.")
 
         appt.status = new_status
-        appt.save(update_fields=["status"])
+        appt.needs_review = False
+        appt.save(update_fields=["status", "needs_review"])
         return appt
 
 
@@ -167,3 +174,25 @@ def _can_record_outcome(user, appt) -> bool:
         or user.role == User.Role.RECEPTIONIST
         or appt.doctor.user_id == user.id
     )
+
+def mark_arrived(*, appointment_id, user, now=None) -> Appointment:
+    now = now or timezone.now()
+
+    with transaction.atomic():
+        try:
+            appt = Appointment.objects.select_for_update().get(pk=appointment_id)
+        except Appointment.DoesNotExist:
+            raise NotFound("Appointment not found.")
+
+        if not (user.is_superuser or user.role == User.Role.RECEPTIONIST):
+            raise NotFound("Appointment not found.")
+        if appt.status != Appointment.Status.BOOKED:
+            raise InvalidState(f"Appointment is {appt.status}.")
+        if timezone.localtime(appt.start_time).date() != timezone.localtime(now).date():
+            raise InvalidState("Arrival can only be recorded on the day of the appointment.")
+        if appt.arrived_at:
+            raise InvalidState("Patient is already marked as arrived.")
+
+        appt.arrived_at = now
+        appt.save(update_fields=["arrived_at"])
+        return appt

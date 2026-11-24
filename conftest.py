@@ -24,14 +24,20 @@ def doctor(db):
 
 @pytest.fixture
 def patient(db):
-    return User.objects.create_user("pat", password="x", role="patient")
+    return User.objects.create_user("pat", password="x", role="patient", email="pat@example.com")
 
 
 @pytest.fixture
 def other_patient(db):
-    return User.objects.create_user("pat2", password="x", role="patient")
+    return User.objects.create_user("pat2", password="x", role="patient", email="pat2@example.com")
 
 
 @pytest.fixture
 def receptionist(db):
     return User.objects.create_user("recep", password="x", role="receptionist")
+
+@pytest.fixture(autouse=True)
+def celery_eager():
+    from config.celery import app
+
+    app.conf.task_always_eager = True

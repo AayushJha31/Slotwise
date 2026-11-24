@@ -42,6 +42,9 @@ INSTALLED_APPS = [
     'scheduling',
     'rest_framework',
     "rest_framework_simplejwt.token_blacklist",
+    'notifications',
+    'django_celery_beat',
+    'django_celery_results',
 ]
 
 MIDDLEWARE = [
@@ -130,11 +133,10 @@ SLOTWISE_MAX_DAYS_AHEAD = 30
 # Email
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
 
-MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
-    },
-}
+EMAIL_BACKEND = os.getenv(
+    "EMAIL_BACKEND",
+    "django.core.mail.backends.console.EmailBackend",
+)
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
@@ -151,3 +153,26 @@ SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
 }
+
+CELERY_BROKER_URL = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+CELERY_BROKER_CONNECTION_RETRY_ON_STARTUP = True
+CELERY_TASK_ACKS_LATE = True        # a task is acknowledged only after it finishes
+CELERY_TIMEZONE = TIME_ZONE
+
+CELERY_BEAT_SCHEDULE = {
+    "send-due-reminders": {
+        "task": "notifications.tasks.send_due_reminders",
+        "schedule": 300.0,  # every 5 minutes
+    },
+    "flag-stale-appointments": {
+        "task": "scheduling.tasks.flag_stale_appointments",
+        "schedule": 900.0,  # every 15 minutes
+    },
+}
+
+# (notification kind, hours before the appointment)
+SLOTWISE_REMINDERS = [("reminder_24h", 24), ("reminder_2h", 2)]
+SLOTWISE_STALE_AFTER_MINUTES = 60
+
+# Emails print to the terminal in development.
+DEFAULT_FROM_EMAIL = "SlotWise <no-reply@slotwise.local>"

@@ -39,6 +39,8 @@ class Appointment(models.Model):
   end_time = models.DateTimeField()
   status = models.CharField(max_length=20, choices=Status.choices, default=Status.BOOKED)
   created_at = models.DateTimeField(auto_now_add=True)
+  arrived_at = models.DateTimeField(null=True, blank=True)   # set when the patient reaches the clinic
+  needs_review = models.BooleanField(default=False)   
 
   class Meta:
     constraints = [

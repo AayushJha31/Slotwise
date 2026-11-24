@@ -10,3 +10,4 @@ class CustomUserAdmin(UserAdmin):
     add_fieldsets = UserAdmin.add_fieldsets + (("SlotWise", {"fields": ("role", "phone")}),)
     list_display = ("username", "email", "role", "is_staff")
     list_filter = UserAdmin.list_filter + ("role",)
+

@@ -9,4 +9,6 @@ urlpatterns = [
     path("appointments/<int:pk>/reschedule/", views.AppointmentRescheduleView.as_view(), name="appointment-reschedule"),
     path("appointments/<int:pk>/complete/", views.AppointmentCompleteView.as_view(), name="appointment-complete"),
     path("appointments/<int:pk>/no-show/", views.AppointmentNoShowView.as_view(), name="appointment-no-show"),
+    path("appointments/<int:pk>/arrive/", views.AppointmentArriveView.as_view(), name="appointment-arrive"),
+    path("schedule/today/", views.DailyScheduleView.as_view(), name="schedule-today"),
 ]

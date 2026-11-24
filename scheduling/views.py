@@ -19,10 +19,25 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated   # remove AllowAny
 
 from accounts.permissions import IsDoctor, IsPatient, IsReceptionist
-from .services.booking import (
-    BookingError, book_appointment, cancel_appointment,
-    mark_completed, mark_no_show, reschedule_appointment,
+
+from .serializers import (
+    AppointmentCreateSerializer,
+    AppointmentSerializer,
+    DoctorSerializer,
+    RescheduleSerializer,
+    ScheduleAppointmentSerializer,
+    SlotQuerySerializer,
 )
+from .services.booking import (
+    BookingError,
+    book_appointment,
+    cancel_appointment,
+    mark_arrived,
+    mark_completed,
+    mark_no_show,
+    reschedule_appointment,
+)
+from .services.schedule import get_daily_schedule
 
 class DoctorListView(generics.ListAPIView):
   serializer_class = DoctorSerializer
@@ -144,3 +159,44 @@ class AppointmentNoShowView(APIView):
         except BookingError as exc:
             return _error(exc)
         return Response(AppointmentSerializer(appt).data)
+
+class AppointmentArriveView(APIView):
+    permission_classes = [IsReceptionist]
+
+    def post(self, request, pk):
+        try:
+            appt = mark_arrived(appointment_id=pk, user=request.user)
+        except BookingError as exc:
+            return _error(exc)
+        return Response(AppointmentSerializer(appt).data)
+
+
+class DailyScheduleView(APIView):
+    permission_classes = [IsDoctor | IsReceptionist]
+
+    def get(self, request):
+        doctor_id = request.query_params.get("doctor")
+        if doctor_id is not None and not doctor_id.isdigit():
+            raise ValidationError({"doctor": "Must be a number."})
+
+        day = timezone.localdate()
+        appointments, queue = get_daily_schedule(
+            user=request.user, day=day, doctor_id=int(doctor_id) if doctor_id else None
+        )
+        return Response(
+            {
+                "date": day.isoformat(),
+                "appointments": ScheduleAppointmentSerializer(appointments, many=True).data,
+                "queue": [
+                    {
+                        "position": entry["position"],
+                        "appointment": entry["appointment"].id,
+                        "doctor": entry["appointment"].doctor_id,
+                        "patient_name": entry["appointment"].patient.get_full_name()
+                        or entry["appointment"].patient.username,
+                        "arrived_at": entry["appointment"].arrived_at,
+                    }
+                    for entry in queue
+                ],
+            }
+        )
