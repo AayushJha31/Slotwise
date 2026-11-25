@@ -6,8 +6,14 @@ from django.utils import timezone
 
 from scheduling.models import Appointment
 from scheduling.services.booking import (
-    DuplicateBooking, InvalidSlot, InvalidState, NotFound, SlotUnavailable,
-    book_appointment, cancel_appointment, reschedule_appointment,
+    DuplicateBooking,
+    InvalidSlot,
+    InvalidState,
+    NotFound,
+    SlotUnavailable,
+    book_appointment,
+    cancel_appointment,
+    reschedule_appointment,
 )
 
 MONDAY = date(2030, 1, 7)

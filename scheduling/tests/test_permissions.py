@@ -1,11 +1,10 @@
 from datetime import datetime, time, timedelta
 
-import pytest
 from django.contrib.auth import get_user_model
 from django.utils import timezone
 from rest_framework.test import APIClient
 
-from scheduling.models import Appointment, Doctor, WorkingHours
+from scheduling.models import Doctor, WorkingHours
 
 User = get_user_model()
 

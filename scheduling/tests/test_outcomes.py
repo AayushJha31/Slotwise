@@ -6,7 +6,11 @@ from django.utils import timezone
 
 from scheduling.models import Doctor
 from scheduling.services.booking import (
-    InvalidState, NotFound, book_appointment, mark_completed, mark_no_show,
+    InvalidState,
+    NotFound,
+    book_appointment,
+    mark_completed,
+    mark_no_show,
 )
 
 User = get_user_model()

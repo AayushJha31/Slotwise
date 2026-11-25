@@ -4,10 +4,10 @@ from django.conf import settings
 from django.utils import timezone
 from rest_framework import serializers
 
-from .models import Doctor
-
 from accounts.models import User
-from .models import Appointment 
+
+from .models import Appointment, Doctor
+
 
 class DoctorSerializer(serializers.ModelSerializer):
   name = serializers.SerializerMethodField()

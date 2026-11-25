@@ -4,11 +4,10 @@ from django.db import IntegrityError, transaction
 from django.utils import timezone
 
 from accounts.models import User
+from notifications.dispatch import enqueue_notification
 from scheduling.models import Appointment, Doctor
 
 from .slots import get_available_slots
-
-from notifications.dispatch import enqueue_notification
 
 # ---------- Domain errors (each knows its HTTP status) ----------
 

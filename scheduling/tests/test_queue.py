@@ -7,7 +7,11 @@ from rest_framework.test import APIClient
 
 from scheduling.models import Appointment, Doctor
 from scheduling.services.booking import (
-    InvalidState, NotFound, book_appointment, cancel_appointment, mark_arrived,
+    InvalidState,
+    NotFound,
+    book_appointment,
+    cancel_appointment,
+    mark_arrived,
 )
 
 User = get_user_model()

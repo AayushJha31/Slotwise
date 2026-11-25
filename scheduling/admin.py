@@ -1,5 +1,7 @@
 from django.contrib import admin
-from .models import Doctor, WorkingHours, Appointment, TimeOff
+
+from .models import Appointment, Doctor, TimeOff, WorkingHours
+
 
 class WorkingHoursInline(admin.TabularInline):
     model = WorkingHours

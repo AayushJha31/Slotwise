@@ -1,0 +1,14 @@
+[run]
+source = accounts, scheduling, notifications
+branch = True
+omit =
+    */migrations/*
+    */tests/*
+    */management/*
+    */admin.py
+    */apps.py
+
+[report]
+fail_under = 80
+show_missing = True
+skip_covered = True

@@ -1,43 +1,35 @@
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
-from rest_framework import generics
-from rest_framework.permissions import AllowAny 
+from rest_framework import generics, status
+from rest_framework.exceptions import ValidationError
+from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from .models import Doctor
-from .serializers import DoctorSerializer, SlotQuerySerializer
-from .services.slots import get_available_slots
-from rest_framework import status
-from rest_framework.permissions import IsAuthenticated
-
 from accounts.models import User
-from .models import Appointment
-from .serializers import AppointmentCreateSerializer, AppointmentSerializer, RescheduleSerializer
-
-from rest_framework.exceptions import ValidationError
-from rest_framework.permissions import IsAuthenticated   # remove AllowAny
-
 from accounts.permissions import IsDoctor, IsPatient, IsReceptionist
 
+from .models import Appointment, Doctor
 from .serializers import (
-    AppointmentCreateSerializer,
-    AppointmentSerializer,
-    DoctorSerializer,
-    RescheduleSerializer,
-    ScheduleAppointmentSerializer,
-    SlotQuerySerializer,
+  AppointmentCreateSerializer,
+  AppointmentSerializer,
+  DoctorSerializer,
+  RescheduleSerializer,
+  ScheduleAppointmentSerializer,
+  SlotQuerySerializer,
 )
 from .services.booking import (
-    BookingError,
-    book_appointment,
-    cancel_appointment,
-    mark_arrived,
-    mark_completed,
-    mark_no_show,
-    reschedule_appointment,
+  BookingError,
+  book_appointment,
+  cancel_appointment,
+  mark_arrived,
+  mark_completed,
+  mark_no_show,
+  reschedule_appointment,
 )
 from .services.schedule import get_daily_schedule
+from .services.slots import get_available_slots
+
 
 class DoctorListView(generics.ListAPIView):
   serializer_class = DoctorSerializer

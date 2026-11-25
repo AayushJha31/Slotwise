@@ -1,6 +1,9 @@
-from datetime import timedelta, datetime, date
+from datetime import date, datetime, timedelta
+
 from django.utils import timezone
-from scheduling.models import Doctor, Appointment
+
+from scheduling.models import Appointment, Doctor
+
 
 def get_available_slots(doctor: Doctor, day: date, now: datetime | None = None) -> list[datetime]:
   now = now or timezone.now()

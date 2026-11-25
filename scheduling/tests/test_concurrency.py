@@ -78,6 +78,6 @@ def test_same_patient_cannot_double_book_in_parallel(doctor, patients):
 @pytest.mark.django_db(transaction=True)
 def test_different_slots_all_succeed(doctor, patients):
     slots = [aware(9), aware(9, 30), aware(10), aware(10, 30)]
-    results = run_concurrently([attempt(doctor, p, s) for p, s in zip(patients, slots)])
+    results = run_concurrently([attempt(doctor, p, s) for p, s in zip(patients, slots, strict=False)])
 
     assert results == ["ok"] * len(slots)  # the lock doesn't wrongly reject valid bookings

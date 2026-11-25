@@ -8,7 +8,10 @@ from django.utils import timezone
 from notifications.models import NotificationLog
 from notifications.services import find_due_reminders, send_notification
 from scheduling.services.booking import (
-    SlotUnavailable, book_appointment, cancel_appointment, reschedule_appointment,
+    SlotUnavailable,
+    book_appointment,
+    cancel_appointment,
+    reschedule_appointment,
 )
 
 MONDAY = date(2030, 1, 7)
