@@ -32,7 +32,6 @@ from .services.booking import (
 from .services.schedule import get_daily_schedule
 from .services.slots import get_available_slots
 
-
 ACTION_RESPONSES = {200: AppointmentSerializer, 404: OpenApiTypes.OBJECT, 409: OpenApiTypes.OBJECT}
 
 @extend_schema_view(
