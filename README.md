@@ -6,8 +6,6 @@ Appointment booking and queue management for clinics, built with Django REST Fra
 It prevents double bookings under concurrent load, sends reminders automatically, and gives
 front-desk staff a live queue.
 
-**Live demo:** [REPLACE: https://your-domain/api/docs/]
-**Demo logins:** `demo_patient`, `demo_doctor`, `demo_reception` (password: [REPLACE])
 
 ## Command cheat sheet
 
@@ -113,7 +111,7 @@ full HTTP stack, and by a load test against the Dockerised server:
 You need Python 3.14, Docker, and Git.
 
 ```powershell
-git clone https://github.com/YOUR-USERNAME/slotwise.git
+git clone https://github.com/AayushJha31/slotwise.git
 cd slotwise
 
 python -m venv venv
