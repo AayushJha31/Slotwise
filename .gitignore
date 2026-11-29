@@ -1,7 +1,44 @@
+# --- Secrets and local environment (never commit these) ---
 .env
+.env.*
+!.env.example
+
+# --- Python ---
 venv/
+.venv/
 __pycache__/
-*.pyc
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# --- Django ---
+*.log
+staticfiles/
+media/
+db.sqlite3
+sent_emails/
+
+# --- Celery ---
+celerybeat-schedule*
+celerybeat.pid
+
+# --- Testing and coverage ---
 .coverage
 .coverage.*
 htmlcov/
+.pytest_cache/
+.ruff_cache/
+
+# --- Generated files ---
+schema.yml
+
+# --- Local dev helper ---
+.dev-pids
+
+# --- Editors and OS ---
+.vscode/
+.idea/
+*.swp
+.DS_Store
+Thumbs.db

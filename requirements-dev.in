@@ -1,0 +1,9 @@
+-c requirements.txt
+-r requirements.in
+pytest
+pytest-django
+pytest-cov
+pytest-timeout
+factory_boy
+ruff
+requests

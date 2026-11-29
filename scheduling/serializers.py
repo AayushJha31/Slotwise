@@ -16,7 +16,7 @@ class DoctorSerializer(serializers.ModelSerializer):
       model = Doctor
       fields = ["id", "name", "specialization", "slot_minutes"]
 
-  def get_name(self, obj):
+  def get_name(self, obj) -> str:
       return obj.user.get_full_name() or obj.user.username
 
 
@@ -85,5 +85,5 @@ class ScheduleAppointmentSerializer(serializers.ModelSerializer):
         ]
         read_only_fields = fields
 
-    def get_patient_name(self, obj):
+    def get_patient_name(self, obj) -> str:
         return obj.patient.get_full_name() or obj.patient.username

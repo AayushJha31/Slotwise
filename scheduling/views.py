@@ -1,5 +1,7 @@
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import OpenApiParameter, extend_schema, extend_schema_view
 from rest_framework import generics, status
 from rest_framework.exceptions import ValidationError
 from rest_framework.permissions import IsAuthenticated
@@ -31,6 +33,11 @@ from .services.schedule import get_daily_schedule
 from .services.slots import get_available_slots
 
 
+ACTION_RESPONSES = {200: AppointmentSerializer, 404: OpenApiTypes.OBJECT, 409: OpenApiTypes.OBJECT}
+
+@extend_schema_view(
+    get=extend_schema(parameters=[OpenApiParameter("specialization", str, description="Case-insensitive filter")])
+)
 class DoctorListView(generics.ListAPIView):
   serializer_class = DoctorSerializer
   permission_classes = [IsAuthenticated]
@@ -44,24 +51,24 @@ class DoctorListView(generics.ListAPIView):
 
 
 class DoctorSlotsView(APIView):
-  permission_classes = [IsAuthenticated]
+    permission_classes = [IsAuthenticated]
+    @extend_schema(parameters=[SlotQuerySerializer], responses=OpenApiTypes.OBJECT)
+    def get(self, request, pk):
+        doctor = get_object_or_404(Doctor, pk=pk)
 
-  def get(self, request, pk):
-    doctor = get_object_or_404(Doctor, pk=pk)
+        query = SlotQuerySerializer(data=request.query_params)
+        query.is_valid(raise_exception=True)
+        day = query.validated_data["date"]
 
-    query = SlotQuerySerializer(data=request.query_params)
-    query.is_valid(raise_exception=True)
-    day = query.validated_data["date"]
-
-    slots = get_available_slots(doctor, day)
-    return Response(
-        {
-            "doctor": doctor.id,
-            "date": day.isoformat(),
-            "slot_minutes": doctor.slot_minutes,
-            "slots": [timezone.localtime(s).isoformat() for s in slots],
-        }
-    )
+        slots = get_available_slots(doctor, day)
+        return Response(
+            {
+                "doctor": doctor.id,
+                "date": day.isoformat(),
+                "slot_minutes": doctor.slot_minutes,
+                "slots": [timezone.localtime(s).isoformat() for s in slots],
+            }
+        )
 
 def _error(exc: BookingError):
     return Response({"detail": str(exc), "code": exc.code}, status=exc.status_code)
@@ -74,18 +81,24 @@ def _visible_appointments(user):
         return Appointment.objects.filter(doctor__user=user)
     return Appointment.objects.filter(patient=user)
 
-
+ 
 class AppointmentListCreateView(APIView):
+    @extend_schema(responses=AppointmentSerializer(many=True))
     def get_permissions(self):
         if self.request.method == "POST":
             # Doctors don't book appointments for themselves.
             return [(IsPatient | IsReceptionist)()]
         return [IsAuthenticated()]  # each role sees only its own slice (see _visible_appointments)
 
+    @extend_schema(responses=AppointmentSerializer(many=True))
     def get(self, request):
         qs = _visible_appointments(request.user).select_related("doctor__user").order_by("-start_time")
         return Response(AppointmentSerializer(qs, many=True).data)
 
+    @extend_schema(
+        request=AppointmentCreateSerializer,
+        responses={201: AppointmentSerializer, 400: OpenApiTypes.OBJECT, 409: OpenApiTypes.OBJECT},
+    )
     def post(self, request):
         serializer = AppointmentCreateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -109,6 +122,7 @@ class AppointmentListCreateView(APIView):
 class AppointmentCancelView(APIView):
     permission_classes = [IsPatient | IsReceptionist]
 
+    @extend_schema(request=None, responses=ACTION_RESPONSES) 
     def post(self, request, pk):
         try:
             appt = cancel_appointment(appointment_id=pk, user=request.user)
@@ -120,6 +134,7 @@ class AppointmentCancelView(APIView):
 class AppointmentRescheduleView(APIView):
     permission_classes = [IsPatient | IsReceptionist]
 
+    @extend_schema(request=RescheduleSerializer, responses=ACTION_RESPONSES)
     def post(self, request, pk):
         serializer = RescheduleSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -134,6 +149,7 @@ class AppointmentRescheduleView(APIView):
 class AppointmentCompleteView(APIView):
     permission_classes = [IsDoctor | IsReceptionist]
 
+    @extend_schema(request=None, responses=ACTION_RESPONSES)
     def post(self, request, pk):
         try:
             appt = mark_completed(appointment_id=pk, user=request.user)
@@ -145,6 +161,7 @@ class AppointmentCompleteView(APIView):
 class AppointmentNoShowView(APIView):
     permission_classes = [IsDoctor | IsReceptionist]
 
+    @extend_schema(request=None, responses=ACTION_RESPONSES)
     def post(self, request, pk):
         try:
             appt = mark_no_show(appointment_id=pk, user=request.user)
@@ -155,6 +172,7 @@ class AppointmentNoShowView(APIView):
 class AppointmentArriveView(APIView):
     permission_classes = [IsReceptionist]
 
+    @extend_schema(request=None, responses=ACTION_RESPONSES)
     def post(self, request, pk):
         try:
             appt = mark_arrived(appointment_id=pk, user=request.user)
@@ -166,6 +184,7 @@ class AppointmentArriveView(APIView):
 class DailyScheduleView(APIView):
     permission_classes = [IsDoctor | IsReceptionist]
 
+    @extend_schema(responses=OpenApiTypes.OBJECT)
     def get(self, request):
         doctor_id = request.query_params.get("doctor")
         if doctor_id is not None and not doctor_id.isdigit():

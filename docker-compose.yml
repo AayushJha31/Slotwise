@@ -1,18 +1,69 @@
+x-app: &app
+  build: .
+  env_file: .env
+  environment:
+    POSTGRES_HOST: db
+    REDIS_URL: redis://redis:6379/0
+    REDIS_CACHE_URL: redis://redis:6379/1
+  restart: unless-stopped
+
 services:
-  redis:
-    image: redis:7
-    ports:
-      - "6379:6379"
   db:
     image: postgres:16
     environment:
-      POSTGRES_DB: slotwise
-      POSTGRES_USER: slotwise
-      POSTGRES_PASSWORD: slotwise
+      POSTGRES_DB: $slotwise
+      POSTGRES_USER: $slotwise
+      POSTGRES_PASSWORD: $slotwise
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"   # reachable from your machine only, never from outside
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $slotwise -d $slotwise"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  redis:
+    image: redis:7
+    ports:
+      - "127.0.0.1:6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  web:
+    <<: *app
+    command: sh -c "python manage.py migrate --noinput && gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 3 --access-logfile -"
+    ports:
+      - "127.0.0.1:8000:8000"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/')"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 15s
+
+  worker:
+    <<: *app
+    command: celery -A config worker -l info
+    depends_on:
+      web:
+        condition: service_healthy
+
+  beat:
+    <<: *app
+    command: celery -A config beat -l info   # run exactly ONE of these
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   pgdata:

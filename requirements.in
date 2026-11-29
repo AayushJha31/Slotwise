@@ -1,0 +1,11 @@
+django>=6.1,<6.2
+djangorestframework
+djangorestframework-simplejwt
+drf-spectacular
+psycopg[binary]
+python-dotenv
+celery
+redis
+gunicorn
+whitenoise
+packaging==26.4
